@@ -1,7 +1,6 @@
-services:
-  - type: web
-    name: scramjet
-    runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /healthz
+# Python runtime dependencies only. Scramjet browser assets are fetched from
+# pinned package-CDN URLs at runtime; no Docker, Node.js, Rust, or WASM build
+# toolchain is needed for this implementation.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+httpx>=0.27,<1
