@@ -113,13 +113,14 @@ SHELL_HTML = r'''<!doctype html>
 <style>
 :root{color-scheme:dark;background:#090b10;color:#edf0f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 50% -40%,#1b2940,#0b0e14 58%,#090b10)}header{display:flex;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid #252b37;background:#0c0f16}.brand{white-space:nowrap;font-size:15px;font-weight:700}.mark{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:8px;border-radius:8px;background:#5865ef}form{display:flex;gap:7px;max-width:920px;width:100%;margin:auto}input{min-width:0;flex:1;height:38px;padding:0 12px;border:1px solid #353d4d;border-radius:9px;background:#141923;color:#f5f6fa;font-size:14px;outline:none}input:focus{border-color:#727fff}button{padding:0 16px;border:1px solid #6874ff;border-radius:9px;background:#5662f0;color:white;font-weight:650;cursor:pointer}button:hover{background:#6974ff}#status{min-width:72px;color:#a6afbe;font-size:12px;white-space:nowrap}.viewport{min-height:0;padding:12px}.viewport iframe{width:100%;height:100%;border:1px solid #262d3a;border-radius:10px;background:white}footer{padding:8px 16px;color:#7f8999;font-size:11px;border-top:1px solid #202530}.err{color:#ff8793!important}@media(max-width:650px){header{gap:8px;padding:9px}.brand{font-size:13px}form{gap:5px}input{font-size:12px;padding:0 8px}button{padding:0 10px}#status{position:absolute;right:12px;top:15px}.viewport{padding:6px}}
 </style></head><body>
-<main><header><div class="brand"><span class="mark">S</span>Scramjet</div><form id="nav"><input id="url" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com" value="https://example.com/"><button type="submit">開く</button></form><div id="status">起動中</div></header>
+<main><header><div class="brand"><span class="mark">S</span>Scramjet</div><form id="nav"><input id="url" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com" value="https://example.com/"><button type="submit">開く</button></form><button id="open-tab" type="button">別タブで開く</button><div id="status">起動中</div></header>
 <section class="viewport"><iframe id="browser" title="プロキシ表示" referrerpolicy="no-referrer" allow="autoplay; clipboard-read; clipboard-write; fullscreen; encrypted-media; picture-in-picture"></iframe></section>
 <footer>URL履歴は保存しません。この画面では閲覧履歴一覧・永続ストレージを使用しません。</footer></main>
+<style>#open-tab{white-space:nowrap}@media(max-width:650px){main{grid-template-columns:minmax(0,1fr)}#status{display:none}header{min-width:0;gap:6px}.brand{flex:0 0 auto}#nav{width:auto;min-width:0;flex:1;margin:0}#url{width:0}#nav button{padding:0 8px}#open-tab{padding:0 8px;font-size:11px}}</style>
 <script src="/runtime/scramjet.js"></script><script src="/runtime/controller.api.js"></script>
 <script>
 (()=>{
- const $=id=>document.getElementById(id),input=$("url"),frameEl=$("browser"),status=$("status");let controller=null,frame=null;
+ const $=id=>document.getElementById(id),input=$("url"),frameEl=$("browser"),status=$("status"),openTab=$("open-tab");let controller=null,frame=null;
  const setStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle("err",error)};
  function normalize(value){value=String(value||"").trim();if(!value)throw Error("URLを入力してください");if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;const u=new URL(value);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)throw Error("HTTPまたはHTTPSのURLを入力してください");return u.href}
  async function boot(){try{
@@ -135,6 +136,7 @@ SHELL_HTML = r'''<!doctype html>
  }catch(e){console.error(e);setStatus(e instanceof Error?e.message:String(e),true)}}
  function navigate(){try{if(!frame)throw Error("初期化中です");const target=normalize(input.value);input.value=target;setStatus("読み込み中…");frame.go(target);setStatus("表示中")}catch(e){setStatus(e instanceof Error?e.message:String(e),true)}}
  $("nav").addEventListener("submit",e=>{e.preventDefault();navigate()});
+ openTab.addEventListener("click",()=>{try{if(!frame)throw Error("初期化中です");const target=normalize(input.value);input.value=target;frame.go(target);const proxyUrl=new URL(frameEl.src,location.href);if(proxyUrl.origin!==location.origin||!proxyUrl.pathname.startsWith("/~/sj/"))throw Error("Scramjet URLを生成できませんでした");const tab=window.open(proxyUrl.href,"_blank");if(!tab)throw Error("新しいタブがブロックされました。Safariのポップアップ設定を確認してください");try{tab.opener=null}catch{}setStatus("新しいタブで開きました")}catch(e){setStatus(e instanceof Error?e.message:String(e),true)}});
  // No visited-URL list, local/session storage, or parent-page history entries.
  history.replaceState(null,"",location.pathname);void boot();
 })();
