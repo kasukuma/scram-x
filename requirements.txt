@@ -1,4 +1,5 @@
-fastapi>=0.115,<1.0
-uvicorn[standard]>=0.30,<1.0
-httpx>=0.27,<1.0
-curl-cffi>=0.7,<1.0
+# Python runtime dependencies only (Python 3.10+).
+# Scramjet's Node.js/Rust/WASM build tools are system prerequisites documented
+# in README_scramjet_proxy.md; pip cannot install those toolchains.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
