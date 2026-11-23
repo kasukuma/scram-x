@@ -14,14 +14,15 @@ import time
 from collections import defaultdict, deque
 from typing import Any
 
-
 _COOKIE_NAME = "proxy_session"
 _SESSION_MAX_AGE = 7 * 24 * 60 * 60
 _MAX_LOGIN_BODY = 8 * 1024
-_LOGIN_PATH = b"/login"
-_AUTH_PATH = b"/auth/login"
+_LOGIN_PATH = "/login"
+_AUTH_PATH = "/auth/login"
 
-_LOGIN_HTML = b'''<!doctype html>
+# Encode the Unicode HTML after constructing a normal str; Python bytes literals
+# only allow ASCII source characters.
+_LOGIN_HTML = '''<!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
@@ -34,7 +35,7 @@ _LOGIN_HTML = b'''<!doctype html>
 </main><script>
 const form=document.getElementById('login'),input=document.getElementById('password'),button=document.getElementById('submit'),error=document.getElementById('error');
 form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;error.textContent='';try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:input.value}),credentials:'same-origin',cache:'no-store'});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||'ログインできません。設定またはパスワードを確認してください。')}location.replace('/')}catch(x){error.textContent=x.message||'ログインに失敗しました。'}finally{button.disabled=false;input.value='';input.focus()}});
-</script></body></html>'''
+</script></body></html>'''.encode("utf-8")
 
 
 class PasswordGate:
@@ -50,8 +51,6 @@ class PasswordGate:
 
     @staticmethod
     def _secure_cookie(scope: dict[str, Any]) -> bool:
-        # Secure cookies are the safe default. Set PROXY_COOKIE_SECURE=0 only for
-        # local plain-HTTP development; production should use HTTPS.
         if os.getenv("PROXY_COOKIE_SECURE", "1").strip().lower() in {"0", "false", "no"}:
             return False
         if scope.get("scheme") == "https":
@@ -111,7 +110,11 @@ class PasswordGate:
 
     @staticmethod
     async def _send(send, status: int, body: bytes, headers: list[tuple[bytes, bytes]] | None = None) -> None:
-        response_headers = [(b"content-length", str(len(body)).encode("ascii")), (b"cache-control", b"no-store"), (b"x-content-type-options", b"nosniff")]
+        response_headers = [
+            (b"content-length", str(len(body)).encode("ascii")),
+            (b"cache-control", b"no-store"),
+            (b"x-content-type-options", b"nosniff"),
+        ]
         if headers:
             response_headers.extend(headers)
         await send({"type": "http.response.start", "status": status, "headers": response_headers})
@@ -136,12 +139,13 @@ class PasswordGate:
             await self.app(scope, receive, send)
             return
 
-        path = scope.get("path", "").encode("utf-8", "ignore")
+        path = scope.get("path", "")
         method = scope.get("method", "GET").upper()
 
         if scope["type"] == "http" and path == _LOGIN_PATH and method in ("GET", "HEAD"):
             body = _LOGIN_HTML if method == "GET" else b""
-            await self._send(send, 200, body, [(b"content-type", b"text/html; charset=utf-8"), (b"content-security-policy", b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")])
+            csp = b"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+            await self._send(send, 200, body, [(b"content-type", b"text/html; charset=utf-8"), (b"content-security-policy", csp)])
             return
 
         if scope["type"] == "http" and path == _AUTH_PATH and method == "POST":
@@ -155,8 +159,9 @@ class PasswordGate:
                 return
             raw = await self._read_body(receive)
             try:
-                supplied = json.loads(raw or b"{}").get("password", "") if raw is not None else ""
-            except (json.JSONDecodeError, AttributeError, UnicodeDecodeError):
+                payload = json.loads(raw or b"{}") if raw is not None else {}
+                supplied = payload.get("password", "") if isinstance(payload, dict) else ""
+            except (json.JSONDecodeError, UnicodeDecodeError):
                 supplied = ""
             if not isinstance(supplied, str) or not hmac.compare_digest(supplied.encode("utf-8"), password.encode("utf-8")):
                 self._record_failure(client)
@@ -184,4 +189,4 @@ class PasswordGate:
         if method in ("GET", "HEAD"):
             await self._send(send, 303, b"", [(b"location", b"/login")])
             return
-        await self._send(send, 401, b"Authentication required", [(b"www-authenticate", b"Bearer realm=\"Scramjet\"")])
+        await self._send(send, 401, b"Authentication required", [(b"www-authenticate", b'Bearer realm="Scramjet"')])
