@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-24",
+  "local_services": {
+    "fastapi": "http://127.0.0.1:8000",
+    "bare": "http://127.0.0.1:8081"
+  },
+  "versions": {
+    "fastapi": "0.141.1",
+    "uvicorn": "0.52.4",
+    "httpx": "0.28.1",
+    "websockets": "17.1",
+    "curl_cffi": "0.16.2",
+    "scramjet": "2.0.67-alpha.2",
+    "scramjet_controller": "0.0.14",
+    "bare_transport": "1.0.0",
+    "bare_server_node": "2.0.6",
+    "proxy_transports_dependency": "^1.0.2 (declared by @mercuryworkshop/bare-transport@1.0.0)"
+  },
+  "browser_test_environment": [
+    "Linux Chromium",
+    "Playwright WebKit on Linux (not iPad Safari)"
+  ],
+  "tests": [
+    {
+      "name": "initial-hello-default-bare",
+      "passed": true,
+      "evidence": "hello-bare-chromium.png",
+      "details": "Hello, world! shown before navigation; selector defaults to Bare Server."
+    },
+    {
+      "name": "google-over-bare",
+      "passed": true,
+      "evidence": "google_bare_webkit.png",
+      "details": "Google page body rendered in Playwright WebKit on Linux."
+    },
+    {
+      "name": "youtube-over-bare",
+      "passed": true,
+      "evidence": "youtube_bare_webkit.png",
+      "details": "YouTube home page body rendered; video playback/sign-in not tested."
+    },
+    {
+      "name": "bare-http-example",
+      "passed": true,
+      "details": "Bare endpoint returned example.com HTTP content."
+    },
+    {
+      "name": "bare-wss-echo",
+      "passed": true,
+      "details": "WSS echo sent and received."
+    },
+    {
+      "name": "http-relay-403-fallback",
+      "passed": true,
+      "details": "Test-only browser hook forced /http-relay to 403; example.com rendered through Bare and Bare endpoint returned 200."
+    },
+    {
+      "name": "relay-security-and-framing",
+      "passed": true,
+      "details": "HTTP/HTTPS ports 80/443 only; loopback and mixed public/private DNS rejected; resolve pinning and redirect revalidation checked; request/response size caps and HTTP framing checked."
+    },
+    {
+      "name": "bare-origin-and-public-ip-guard",
+      "passed": true,
+      "details": "Origin validation, public/global resolution requirement, pinned DNS lookup, port range 1-65535, and per-client max 128 simultaneous connections configured/checked."
+    },
+    {
+      "name": "http-relay-only-no-bare-url",
+      "passed": true,
+      "evidence": [
+        "hello-http-relay-only.png",
+        "http-relay-only-example.png"
+      ],
+      "details": "With BARE_SERVER_URL unset, UI starts in HTTP relay only mode; example.com renders through two HTTP relay requests, with zero Bare or Wisp requests."
+    },
+    {
+      "name": "http-relay-only-no-fallback",
+      "passed": true,
+      "details": "A synthetic HTTP relay 503 did not trigger any Bare or Wisp request."
+    },
+    {
+      "name": "proxy-transport-interface",
+      "passed": true,
+      "details": "Adapter exposes init(), ready, request(), and connect(); official bare-transport 1.0.0 is built against proxy-transports."
+    },
+    {
+      "name": "bare-default-proxy-transport-403-fallback",
+      "passed": true,
+      "evidence": "bare-fallback-after-proxy-transport-update.png",
+      "details": "With BARE_SERVER_URL set, Bare remains selected by default; synthetic relay 403 falls back to official Bare transport; example.com renders; two Bare endpoint responses returned HTTP 200."
+    }
+  ],
+  "not_tested": [
+    "Physical iPad Safari",
+    "YouTube video playback",
+    "Google/YouTube sign-in",
+    "Render deployment/public production traffic"
+  ],
+  "passed": true,
+  "final_checks": {
+    "python_compile": "passed",
+    "node_syntax": "passed",
+    "fastapi_health_http_status": 200,
+    "bare_health_http_status": 200,
+    "scramjet_js_wasm_controller_and_bare_assets": "HTTP 200",
+    "python_dependencies_exact_match": true,
+    "bare_package_license": "GPL-3.0",
+    "http_relay_get": "405; endpoint accepts POST",
+    "proxy_transport_adapter_contract": "init(), ready, request(), connect() implemented",
+    "http_relay_only_test": "Example Domain rendered; 2 relay requests; 0 Bare/Wisp requests",
+    "http_relay_only_forced_503_fallback": "no Bare/Wisp requests",
+    "bare_url_set_default": "Bare Server selected; synthetic HTTP relay 403 fallback returned HTTP 200 from Bare endpoint"
+  },
+  "http_relay_only": {
+    "default_when_bare_url_missing": true,
+    "websocket_supported": false,
+    "relay_failure_fallback": false
+  },
+  "source_revision_checked": "origin/main b185041 (local tree aligned with current upstream proxy implementation before this unpushed change)",
+  "screenshots": [
+    "hello-http-relay-only.png",
+    "http-relay-only-example.png",
+    "bare-fallback-after-proxy-transport-update.png"
+  ]
+}
