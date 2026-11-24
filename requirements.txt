@@ -1,6 +1,5 @@
-# Python runtime dependencies only. Scramjet browser assets are fetched from
-# pinned package-CDN URLs at runtime; no Docker, Node.js, Rust, or WASM build
-# toolchain is needed for this implementation.
+# Python/FastAPI service dependencies. Bare Server runs separately from the
+# bare-server/ Node.js service; neither service requires Docker or a local WASM build.
 fastapi==0.141.1
 uvicorn==0.52.4
 httpx==0.28.1
