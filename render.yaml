@@ -5,3 +5,17 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
+    envVars:
+      - key: BARE_SERVER_URL
+        sync: false
+
+  - type: web
+    name: scramjet-bare
+    runtime: node
+    rootDir: bare-server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: BARE_ALLOWED_ORIGINS
+        sync: false
