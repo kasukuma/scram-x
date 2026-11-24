@@ -1,0 +1,17 @@
+{
+  "name": "kasukuma-scramjet-bare-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TompHTTP Bare Server for the generic Scramjet proxy",
+  "main": "index.cjs",
+  "scripts": {
+    "start": "node index.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@tomphttp/bare-server-node": "2.0.6",
+    "ipaddr.js": "2.2.0"
+  }
+}
